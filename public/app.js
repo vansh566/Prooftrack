@@ -223,6 +223,7 @@ document.getElementById('add-item-form').addEventListener('submit', async (e) =>
     if (!res.ok) throw new Error(data.message || 'Could not save item');
 
     e.target.reset();
+    if (ocrStatus) ocrStatus.textContent = '';
     document.getElementById('add-error').textContent = '';
     addModal.classList.add('hidden');
     loadItems();
@@ -230,6 +231,106 @@ document.getElementById('add-item-form').addEventListener('submit', async (e) =>
     document.getElementById('add-error').textContent = err.message;
   }
 });
+
+// ==================== AUTO-READ RECEIPT (CLIENT-SIDE OCR) ====================
+
+const receiptInput = document.getElementById('item-receipt');
+const ocrStatus = document.getElementById('ocr-status');
+
+function parseReceiptText(rawText) {
+  const lines = rawText
+    .split('\n')
+    .map(l => l.trim())
+    .filter(l => l.length > 2);
+
+  // 1. Extract Total / Grand Total Price (supports ₹, Rs., INR, or Total lines)
+  let detectedPrice = '';
+  const totalRegex = /(?:grand\s*total|net\s*amount|total\s*amount|amount\s*payable|total)\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d{1,2})?)/i;
+  const totalMatch = rawText.match(totalRegex);
+  if (totalMatch) {
+    detectedPrice = Math.round(parseFloat(totalMatch[1].replace(/,/g, '')));
+  } else {
+    const currencyMatches = [...rawText.matchAll(/(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/gi)];
+    if (currencyMatches.length) {
+      const amounts = currencyMatches
+        .map(m => parseFloat(m[1].replace(/,/g, '')))
+        .filter(n => !isNaN(n) && n > 0);
+      if (amounts.length) detectedPrice = Math.round(Math.max(...amounts));
+    }
+  }
+
+  // 2. Extract Purchase Date & normalize to YYYY-MM-DD for <input type="date">
+  let detectedDate = '';
+  const ymdMatch = rawText.match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])[-/](0?[1-9]|[12]\d|3[01])\b/);
+  const dmyMatch = rawText.match(/\b(0?[1-9]|[12]\d|3[01])[-/.](0?[1-9]|1[0-2])[-/.](20\d{2})\b/);
+  if (ymdMatch) {
+    detectedDate = `${ymdMatch[1]}-${ymdMatch[2].padStart(2, '0')}-${ymdMatch[3].padStart(2, '0')}`;
+  } else if (dmyMatch) {
+    detectedDate = `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+  }
+
+  // 3. Extract Serial Number / IMEI if printed on invoice
+  let detectedSerial = '';
+  const serialMatch = rawText.match(/(?:serial\s*(?:no|number|#)?|s\/n|imei)\s*[:\-]?\s*([A-Z0-9-]{6,22})/i);
+  if (serialMatch) {
+    detectedSerial = serialMatch[1].toUpperCase();
+  }
+
+  // 4. Guess Asset/Merchant Name from top meaningful line (skipping generic invoice headers)
+  const skipWords = /^(tax\s*invoice|invoice|receipt|bill|gstin|date|total|cash|memo)/i;
+  const candidateLine = lines.find(l => !skipWords.test(l) && /[a-zA-Z]{3,}/.test(l)) || '';
+
+  return { detectedPrice, detectedDate, detectedSerial, candidateLine };
+}
+
+if (receiptInput) {
+  receiptInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file || !file.type.startsWith('image/')) {
+      if (ocrStatus) ocrStatus.textContent = file ? 'PDF attached (auto-scan supports JPG/PNG images).' : '';
+      return;
+    }
+
+    if (typeof Tesseract === 'undefined') return;
+
+    try {
+      if (ocrStatus) ocrStatus.textContent = 'Scanning receipt with OCR...';
+      const result = await Tesseract.recognize(file, 'eng');
+      const { detectedPrice, detectedDate, detectedSerial, candidateLine } = parseReceiptText(result.data.text);
+
+      const nameField = document.getElementById('item-name');
+      const priceField = document.getElementById('item-price');
+      const dateField = document.getElementById('item-date');
+      const serialField = document.getElementById('item-serial');
+
+      const filled = [];
+      if (candidateLine && !nameField.value) {
+        nameField.value = candidateLine.slice(0, 45);
+        filled.push('Name');
+      }
+      if (detectedPrice && !priceField.value) {
+        priceField.value = detectedPrice;
+        filled.push('Price');
+      }
+      if (detectedDate && !dateField.value) {
+        dateField.value = detectedDate;
+        filled.push('Date');
+      }
+      if (detectedSerial && !serialField.value) {
+        serialField.value = detectedSerial;
+        filled.push('Serial');
+      }
+
+      if (ocrStatus) {
+        ocrStatus.textContent = filled.length
+          ? `Auto-filled from receipt: ${filled.join(', ')} (review before saving)`
+          : 'Receipt scanned — please verify or enter details manually.';
+      }
+    } catch (err) {
+      if (ocrStatus) ocrStatus.textContent = 'Could not auto-read image — enter details manually.';
+    }
+  });
+}
 
 // ==================== STATUS, SERVICE, DELETE & REPORT ====================
 

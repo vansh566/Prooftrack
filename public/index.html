@@ -142,6 +142,7 @@
           <div class="field">
             <label for="item-receipt">Receipt (PDF / JPG / PNG, max 5MB)</label>
             <input id="item-receipt" type="file" accept=".pdf,.jpg,.jpeg,.png" />
+            <small id="ocr-status" style="color: var(--gold); font-size: 0.78rem;"></small>
           </div>
           <div class="field">
             <label for="item-photo">Asset Photo (JPG / PNG, max 5MB)</label>
@@ -197,6 +198,7 @@
   <footer class="vault-footer">
     <span>ProofTrack • Private Ownership Vault</span>
   </footer>
+   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
