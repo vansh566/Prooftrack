@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProofTrack — Private Ownership Vault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-glow"></div>
+
+  <header class="navbar">
+    <div class="brand">
+      <span class="brand-emblem">◆</span>
+      <div>
+        <h1>ProofTrack</h1>
+        <span class="brand-subtitle">PRIVATE OWNERSHIP VAULT</span>
+      </div>
+    </div>
+    <div id="nav-user" class="hidden">
+      <span id="user-greeting" class="user-pill"></span>
+      <button id="logout-btn" class="btn btn-ghost">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Auth Section -->
+    <section id="auth-section" class="card auth-card">
+      <div class="auth-header">
+        <p class="eyebrow">SECURE ARCHIVE ACCESS</p>
+        <h2>Enter Your Vault</h2>
+      </div>
+      <div class="auth-tabs">
+        <button id="tab-login" class="tab active">Member Sign In</button>
+        <button id="tab-register" class="tab">Request Access</button>
+      </div>
+      <form id="auth-form">
+        <div id="name-group" class="form-group hidden">
+          <label for="auth-name">Full Legal Name</label>
+          <input type="text" id="auth-name" placeholder="Vansh Pharia" />
+        </div>
+        <div class="form-group">
+          <label for="auth-email">Email Address</label>
+          <input type="email" id="auth-email" required placeholder="member@prooftrack.io" />
+        </div>
+        <div class="form-group">
+          <label for="auth-password">Passphrase</label>
+          <input type="password" id="auth-password" required placeholder="••••••••••••" />
+        </div>
+        <p id="auth-error" class="error-text"></p>
+        <button type="submit" id="auth-submit" class="btn btn-gold full-width">Unlock Vault</button>
+      </form>
+    </section>
+
+    <!-- Dashboard Section -->
+    <section id="dashboard-section" class="hidden">
+      <!-- Portfolio Metrics Strip -->
+      <div id="stats-bar" class="stats-grid">
+        <div class="stat-card card">
+          <span class="stat-label">TOTAL ARCHIVED VALUE</span>
+          <strong id="stat-value" class="stat-number">₹0</strong>
+        </div>
+        <div class="stat-card card">
+          <span class="stat-label">REGISTERED ASSETS</span>
+          <strong id="stat-count" class="stat-number">0</strong>
+        </div>
+        <div class="stat-card card">
+          <span class="stat-label">ACTIVE WARRANTIES</span>
+          <strong id="stat-warranties" class="stat-number">0</strong>
+        </div>
+      </div>
+
+      <!-- Search & Action Toolbar -->
+      <div class="toolbar card">
+        <div class="search-wrapper">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="search-input" placeholder="Search assets by name, category, or serial number..." />
+        </div>
+        <select id="status-filter">
+          <option value="All">All Vault Statuses</option>
+          <option value="Owned">In Possession (Owned)</option>
+          <option value="Lost">Reported Lost</option>
+          <option value="Recovered">Recovered</option>
+        </select>
+        <button id="open-add-modal" class="btn btn-gold">+ Register Asset</button>
+      </div>
+
+      <div id="items-grid" class="items-grid"></div>
+    </section>
+  </main>
+
+  <!-- Add Item Modal -->
+  <div id="add-modal" class="modal hidden">
+    <div class="modal-content card">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">NEW PROVENANCE ENTRY</p>
+          <h2>Register Personal Asset</h2>
+        </div>
+        <button type="button" id="close-add-modal-x" class="btn-icon">✕</button>
+      </div>
+      <form id="add-item-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="item-name">Asset Designation</label>
+            <input type="text" id="item-name" required placeholder="MacBook Pro 16" />
+          </div>
+          <div class="form-group">
+            <label for="item-category">Classification</label>
+            <input type="text" id="item-category" required placeholder="Horology / Electronics" />
+          </div>
+          <div class="form-group">
+            <label for="item-serial">Serial / Chassis Number</label>
+            <input type="text" id="item-serial" required placeholder="SN-88492019" />
+          </div>
+          <div class="form-group">
+            <label for="item-price">Acquisition Value (₹)</label>
+            <input type="number" id="item-price" required min="0" placeholder="145000" />
+          </div>
+          <div class="form-group">
+            <label for="item-date">Acquisition Date</label>
+            <input type="date" id="item-date" required />
+          </div>
+          <div class="form-group">
+            <label for="item-warranty">Warranty Coverage (Months)</label>
+            <input type="number" id="item-warranty" value="12" min="0" />
+          </div>
+          <div class="form-group">
+            <label for="item-receipt">Certificate / Receipt (PDF, JPG, PNG)</label>
+            <input type="file" id="item-receipt" accept=".pdf,.jpg,.jpeg,.png" />
+          </div>
+          <div class="form-group">
+            <label for="item-photo">Asset Photograph (JPG, PNG)</label>
+            <input type="file" id="item-photo" accept=".jpg,.jpeg,.png" />
+          </div>
+        </div>
+        <p id="add-error" class="error-text"></p>
+        <div class="modal-actions">
+          <button type="button" id="close-add-modal" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-gold">Commit to Vault</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Details / Service / History Modal -->
+  <div id="details-modal" class="modal hidden">
+    <div class="modal-content card">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">PROVENANCE & AUDIT LEDGER</p>
+          <h2 id="detail-title">Asset Dossier</h2>
+        </div>
+        <button id="close-details-modal" class="btn btn-ghost">Close</button>
+      </div>
+      <div id="detail-body"></div>
+
+      <hr />
+      <h3 class="section-heading">Log Maintenance or Appraisal</h3>
+      <form id="service-form" class="inline-form">
+        <input type="date" id="service-date" required />
+        <input type="number" id="service-cost" placeholder="Cost (₹)" min="0" required />
+        <input type="text" id="service-desc" placeholder="Authorized service or appraisal note" required />
+        <button type="submit" class="btn btn-gold">Record</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
