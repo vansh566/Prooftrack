@@ -261,7 +261,7 @@ function parseReceiptText(rawText) {
 
   // 2. Extract Purchase Date & normalize to YYYY-MM-DD for <input type="date">
   let detectedDate = '';
-  const ymdMatch = rawText.match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])[-/](0?[1-9]|[12]\d|3[01])\b/);
+  const ymdMatch = rawText.match(/\b(20\d{2})[-/.](0?[1-9]|1[0-2])[-/.](0?[1-9]|[12]\d|3[01])\b/);
   const dmyMatch = rawText.match(/\b(0?[1-9]|[12]\d|3[01])[-/.](0?[1-9]|1[0-2])[-/.](20\d{2})\b/);
   if (ymdMatch) {
     detectedDate = `${ymdMatch[1]}-${ymdMatch[2].padStart(2, '0')}-${ymdMatch[3].padStart(2, '0')}`;
@@ -269,19 +269,39 @@ function parseReceiptText(rawText) {
     detectedDate = `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
   }
 
-  // 3. Extract Serial Number / IMEI if printed on invoice
+  // 3. Extract Serial Number / IMEI (handles "Serial No.:", "S/N:", "IMEI:", etc.)
   let detectedSerial = '';
-  const serialMatch = rawText.match(/(?:serial\s*(?:no|number|#)?|s\/n|imei)\s*[:\-]?\s*([A-Z0-9-]{6,22})/i);
+  const serialMatch = rawText.match(/(?:serial\s*(?:no\.?|number|#)?|s\/n|imei)\s*[:\-]?\s*([A-Z0-9-]{6,25})/i);
   if (serialMatch) {
     detectedSerial = serialMatch[1].toUpperCase();
   }
 
-  // 4. Guess Asset/Merchant Name from top meaningful line (skipping generic invoice headers)
-  const skipWords = /^(tax\s*invoice|invoice|receipt|bill|gstin|date|total|cash|memo)/i;
-  const candidateLine = lines.find(l => !skipWords.test(l) && /[a-zA-Z]{3,}/.test(l)) || '';
+  // 4. Extract Product Name: look right after "Description of Goods" / "Item" table header first
+  let candidateLine = '';
+  const goodsHeaderIdx = lines.findIndex(l => /description\s*of\s*goods|item\s*description|particulars|product\s*name/i.test(l));
+  if (goodsHeaderIdx !== -1) {
+    for (let i = goodsHeaderIdx + 1; i < Math.min(goodsHeaderIdx + 5, lines.length); i++) {
+      // Strip leading serial row number like "1 " and trailing HSN/Qty columns
+      const cleaned = lines[i]
+        .replace(/^\d+\s+/, '')
+        .replace(/\b\d{6,8}\b.*$/, '')
+        .trim();
+      if (cleaned.length >= 4 && !/^(serial|sl\.?\s*no|hsn|sac|qty|rate|amount)/i.test(cleaned)) {
+        candidateLine = cleaned;
+        break;
+      }
+    }
+  }
+
+  // Fallback if no table header is found: skip store/GST/buyer metadata lines
+  if (!candidateLine) {
+    const skipWords = /^(tax\s*invoice|retail\s*invoice|invoice|receipt|bill|gst|store\s*name|store\s*address|state\s*name|e-?mail|phn|phone|buyer|place\s*of|contact|date|total|cash|memo|iconcept)/i;
+    candidateLine = lines.find(l => !skipWords.test(l) && /[a-zA-Z]{4,}/.test(l)) || '';
+  }
 
   return { detectedPrice, detectedDate, detectedSerial, candidateLine };
 }
+
 
 if (receiptInput) {
   receiptInput.addEventListener('change', async (e) => {
